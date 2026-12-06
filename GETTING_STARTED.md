@@ -20,23 +20,30 @@ cd FELIX-AI
 
 In every command, `godot` means your Godot program and `felix` is the AI. For you to use it as an alias: 
 
-- **Windows (PowerShell)**: Download the following script: [https://github.com/beginnerCoder-WebDev/xrp-ai-workshop/blob/main/setup-shortcuts.ps1] and run `powershell -ExecutionPolicy Bypass -File .\setup-shortcuts.ps1`
+- **Windows (PowerShell)**: Download the following script: [https://github.com/beginnerCoder-WebDev/xrp-ai-workshop/blob/main/setup-shortcuts.ps1] and run
 
+```bash
+powershell -ExecutionPolicy Bypass -File .\setup-shortcuts.ps1`
+```
 
 - **macOs (zsh)**: Run the following code:
 
-`echo 'alias godot="/Applications/Godot.app/Contents/MacOS/Godot"' >> ~/.zshrc
+```bash
+echo 'alias godot="/Applications/Godot.app/Contents/MacOS/Godot"' >> ~/.zshrc
 echo 'alias felix="$HOME/FELIX-AI/felix/build/felix_agent"' >> ~/.zshrc
 source ~/.zshrc`
+```
  
   _If the code doesn't run_ ensure that Godot.app is in the Applications folder and you clicked on it double-twice before running the code
 
 - **Linux**: Run the following code:
 
-`chmod +x "$HOME/Downloads/Godot_v4.7.2-stable_linux.x86_64"
+```bash
+chmod +x "$HOME/Downloads/Godot_v4.7.2-stable_linux.x86_64"
 echo 'alias godot="$HOME/Downloads/Godot_v4.7.2-stable_linux.x86_64"' >> ~/.bashrc
 echo 'alias felix="$HOME/FELIX-AI/felix/build/felix_agent"' >> ~/.bashrc
 source ~/.bashrc`
+```
 
   _If the code doesn't run_ verify whether the Godot app unzipped and the path is correct
 
