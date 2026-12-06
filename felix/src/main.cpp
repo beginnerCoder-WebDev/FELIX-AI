@@ -221,7 +221,7 @@ std::string helloExtra(const Options& o) {
   if (!o.gpsPlain.empty()) f += std::string(",\"gps_plain\":") + (o.gpsPlain == "on" ? "true" : "false");
   if (!o.gpsMoving.empty()) f += std::string(",\"gps_moving\":") + (o.gpsMoving == "on" ? "true" : "false");
   if (o.goal == "center" || o.goal == "touch") f += ",\"goal\":\"" + o.goal + "\"";
-  if (o.actions == 3) f += ",\"action_size\":3";
+  if (o.actions == 2 || o.actions == 3) f += ",\"action_size\":" + std::to_string(o.actions);
   if (!o.planner.empty()) f += ",\"planner\":\"" + o.planner + "\"";
   return f;
 }
@@ -416,7 +416,8 @@ int run(Options o) {
   if (o.actions == 0 && (o.mode == "play" || o.mode == "exam" || o.mode == "sweep" || o.mode == "test")) {
     Mlp probe;  // a model with 3 outputs strafes: ask the simulator for [forward, turn, strafe]
     std::string err;
-    if (Mlp::load(o.model, probe, err) && probe.outputSize() == 3) o.actions = 3;
+    if (Mlp::load(o.model, probe, err) && (probe.outputSize() == 2 || probe.outputSize() == 3))
+      o.actions = probe.outputSize();  // 2 too: the simulator may still have 3 from an earlier brain
   }
   if (o.obs == 0) {
     Mlp probe;
@@ -508,13 +509,27 @@ int main(int argc, char** argv) {
   std::signal(SIGINT, onCtrlC);
   Options o;
   try {
-    if (!parseArgs(argc, argv, o)) {
+    if (argc == 1) {  // no options at all: show the help
       printUsage();
+      return 0;
+    }
+    if (!parseArgs(argc, argv, o)) {
+      if (o.help) {
+        if (printUsage(o.helpTopic)) return 0;
+        std::fprintf(stderr, "\nerror: unknown help topic \"%s\" (try train, ppo, frc, advanced or all)\n",
+                     o.helpTopic.c_str());
+        return 2;
+      }
+      if (o.mode.empty())
+        std::fprintf(stderr, "error: choose what to do with --mode, for example --mode play\n");
+      else
+        std::fprintf(stderr, "error: unknown mode \"%s\"\n", o.mode.c_str());
+      std::fprintf(stderr, "Run \"felix_agent --help\" to see all modes and options.\n");
       return 2;
     }
   } catch (const std::exception& e) {
-    std::fprintf(stderr, "error: %s\n\n", e.what());
-    printUsage();
+    std::fprintf(stderr, "error: %s\n", e.what());
+    std::fprintf(stderr, "Run \"felix_agent --help\" to see all modes and options.\n");
     return 2;
   }
   try {

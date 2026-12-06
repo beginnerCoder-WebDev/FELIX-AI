@@ -59,12 +59,18 @@ struct Options {
   std::string timeLimit;          // --time-limit fixed|route ("" = keep the simulator's setting): 600 steps, or scaled to the maze
   unsigned seed = 1;
   bool bench = false;
+  bool help = false;        // -h, --help, -help, help, -? or /?: show the help instead of running
+  std::string helpTopic;    // --help TOPIC: "" (overview), train, ppo, frc, advanced or all
 };
 
-// Parses argv. Returns false for --help or a missing/unknown --mode;
+// Parses argv. Returns false for a help request (o.help is then true) or a missing/unknown --mode;
 // throws std::invalid_argument for bad options.
 bool parseArgs(int argc, char** argv, Options& o);
-void printUsage();
+// True for every spelling of "help": -h, --help, -help, help, -?, /?, /h.
+bool isHelpFlag(const std::string& a);
+// Prints the help. topic: "" = overview, "train", "ppo", "frc", "advanced" or "all".
+// Returns false for an unknown topic (the overview is printed then).
+bool printUsage(const std::string& topic = "");
 
 // models/felix_levelNN.txt (NN = level, 01 if unknown): for --level training.
 std::string defaultModelPath(int level);

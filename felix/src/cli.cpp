@@ -5,101 +5,214 @@
 
 namespace rl {
 
-void printUsage() {
-  std::printf(
-      "usage: felix_agent --mode random|scripted|play|train|ppo|frc|exam|test|sweep|fingerprint [options]\n"
-      "  --host H         address of the PC running the simulator (default 127.0.0.1)\n"
-      "  --port P         TCP port (default 9090)\n"
-      "  --difficulty D   play/scripted/random on generated mazes of difficulty D (1-5),\n"
-      "                   a new maze every episode (maze number = episode seed)\n"
-      "  --maze-seed M    with --difficulty: always maze number M\n"
-      "  --level N        a hand-made level instead (train --level N: train on that level only)\n"
-      "  --moving         mazes with moving walls: with --difficulty (1-3) for play/scripted/random,\n"
-      "                   or train/exam on moving mazes (+ the moving levels in the exam)\n"
-      "  --moving-level N a hand-made level with moving walls (levels/moving/movingNN.txt)\n"
-      "  --actions N      2 = [forward, turn], 3 = [forward, turn, strafe] (slide sideways; the wheels steer\n"
-      "                   360 degrees); default: what the model has, and 2 for training\n"
-      "  --obs V          observation version: 1 = 11 values, 2 = 18 (adds how fast each ray changes),\n"
-      "                   3 = 23 (adds where the nearest moving wall is and how it moves),\n"
-      "                   4 = 58 (adds 3 rear rays and a memory of the readings 1 s and 3 s ago),\n"
-      "                   5 = 112 (adds the two-layer memory: 0.5-2 s sensor history + predictive\n"
-      "                   working memory of the tracked moving things; the route planner uses it too);\n"
-      "                   default: what the model needs, and 2 for train --moving\n"
-      "                   without --difficulty/--level: whatever the simulator window has selected\n"
-      "  --model PATH     model to load (play, exam, sweep, fingerprint) or save (train);\n"
-      "                   default for play/test/exam: models/felix.txt (the current presentation model);\n"
-      "                   train: models/felix_general.txt; sweep without --model: the scripted agent\n"
-      "  --episodes N     episodes in random/scripted/play, per level in sweep (default 20)\n"
-      "  --seed S         first episode seed; train: network/noise seed (default 1)\n"
-      "  --servers N      train/exam: use N simulators on ports P, P+1, ... (much faster)\n"
-      "  --generations G  train: maximum generations (default 3000; 1000 with --level)\n"
-      "  --minutes M      train: stop after M minutes (default: no limit)\n"
-      "  --hidden A,B     train/ppo: hidden layer sizes (default 16,16; ppo widens a smaller --init model)\n"
-      "  --symmetric      ppo: left-right mirror-symmetric policy (the mirrored situation always gets the\n"
-      "                   mirrored action; no side preference). Saved as a normal model with doubled hidden layers\n"
-      "  --init MODEL     train: continue from this model instead of starting fresh\n"
-      "  --target F       train: stop when the exam reaches this success rate (default 0.95)\n"
-      "  --exam-mazes N   train/exam: exam mazes per difficulty (default 20)\n"
-      "  --mazes-per-gen N  train: new mazes per generation (default 8; more = less noise, slower)\n"
-      "  --sigma S        train: starting noise size (default 0.1; smaller to fine-tune with --init)\n"
-      "  --test-mazes N   train: independent TEST every exam: N new mazes per difficulty + the hand-made\n"
-      "                   levels (--test-levels, 10 each) + plain Expert mazes (--test-static, 30); only\n"
-      "                   logged, never used to save/promote/stop. The levels then leave the validation exam.\n"
-      "  --mix-static K   train: K plain mazes in every generation (keeps the maze skills while learning moving walls)\n"
-      "  --antithetic     train: noisy copies in mirrored +/- pairs (fairer comparison)\n"
-      "  --update U       train: best = keep the best copy (default); nes = every copy's score moves the\n"
-      "                   network (OpenAI-style evolution strategy; use with --antithetic)\n"
-      "  --lr X           train: step size for --update nes (default 0.005)\n"
-      "  --lambda N       train: noisy copies per generation (default 8)\n"
-      "  --checkpoints DIR  train: save every examined network as DIR/gen_NNNNN.txt\n"
-      "  --promote-at F   train: share of held-out mazes to solve before the next difficulty (default 0.9)\n"
-      "  --speed-bonus B  train: extra score for reaching the goal fast (default 0.5; 0 = only care about arriving)\n"
-      "  --log PATH       train: CSV log (default logs/train_general.csv); sweep: logs/sweep.csv\n"
-      "  --guide G        oracle (default) = route guide from the full maze (like GPS); sensed = the robot's\n"
-      "                   own map, built only from its rays (it must find the way itself); auto = sensed in\n"
-      "                   plain mazes, oracle in mazes with moving walls\n"
-      "  --planner P      the robot's own route planner: old (moving walls as seen), tracked (the moving\n"
-      "                   things in the predictive working memory), predictive (also routes around where\n"
-      "                   they will be when the robot gets there), auto (tracked with --obs 5; default)\n"
-      "  --gps-plain on|off, --gps-moving on|off   with --guide auto: GPS-style guide in plain mazes / in\n"
-      "                   mazes with moving walls (the simulator's default: both off)\n"
-      "  --goal G         touch (the simulator's default) = the robot's body touching the goal cell counts;\n"
-      "                   center = its centre must be inside the goal cell (the original rule)\n"
-      "  --time-limit T   fixed = 600 steps (30 s); route (the simulator's default) = scaled to the maze, + 10 s\n"
-      "                   with moving walls; long = 6000 steps (5 simulated minutes)\n"
-      "  --timeout-penalty P  ppo: a timeout counts as a failure costing P (e.g. 5, like a crash); default 0\n"
-      "  --report [S]     ppo: print a readable live report (results, controls used, recent drives) every S\n"
-      "                   seconds (default 120; 0 = off); frc: a summary of the training every S seconds (default off)\n"
-      "  --dodge F        ppo: share of training drives in moving-wall mazes that start in the path of a moving\n"
-      "                   wall arriving within 0.7-2 s (dodge practice; default 0)\n"
-      "  --near-goal F    ppo: share of training drives that start 1-4 cells from the goal (practice of the final\n"
-      "                   approach; exams and tests always start normally)\n"
-      "  --retry N        ppo: like a video game: a maze is driven again until the goal is reached (at most\n"
-      "                   N attempts, then a new maze); logs attempts per maze and first-try success\n"
-      "  --static-share F ppo: share of training episodes on plain mazes (default 0.2)\n"
-      "  --resume         ppo: continue from --checkpoints DIR/state_latest.txt\n"
-      "  --steps-per-env N  ppo: steps per simulator per iteration (default 2048)\n"
-      "  --test-round K   test: 0 = the independent test (default); 1-9 = extra fresh test sets (repeat checks)\n"
-      "  --bench          print time per network forward pass and per network round trip\n"
-      "modes:\n"
-      "  random       random actions (baseline)\n"
-      "  scripted     hand-written controller (sanity check of sim + reward)\n"
-      "  play         load --model and drive\n"
-      "  train        train ONE model on endless new random mazes (easy to hard), saves the best by exam\n"
-      "  ppo          train with PPO (step-by-step RL; --init MODEL, --obs 3, --checkpoints DIR, --resume)\n"
-      "  test         THE independent test of --model (moving mazes, moving levels, plain Expert mazes)\n"
-      "  exam         test --model on mazes and levels never used in training\n"
-      "  sweep        run --model (or the scripted agent) on every hand-made level, print a table\n"
-      "  frc          phase 2: self-play on the FRC 2026 REBUILT field (frc_sim, ports --port..+N-1; all 6\n"
-      "               robots are F.E.L.I.X. variants, the best move up; --hidden, --sigma, --minutes, --init,\n"
-      "               --resume, --checkpoints DIR, --log, --model (champion), --eval-every N,\n"
-      "               --opponent MODEL: also check the champion against that frozen model,\n"
-      "               --freeze-at N: freeze the champion of generation N as that opponent,\n"
-      "               --step-size X: how far the champion moves per generation (default 1),\n"
-      "               --matches N: matches per generation, played in pairs on the same seed (default\n"
-      "               one per simulator))\n"
-      "  fingerprint  print the model's outputs for fixed inputs (no network needed);\n"
-      "               compare the last line on two machines to check they match exactly\n");
+namespace {
+
+const char* kOverview =
+    "felix_agent - the F.E.L.I.X. trainer: drives robots in the simulator and trains their AI brains.\n"
+    "\n"
+    "HOW TO USE\n"
+    "  1. In another window, start a simulator in AI mode, for example:\n"
+    "       godot --path felix_sim -- --ai --realtime\n"
+    "     (wait until it says \"listening on 0.0.0.0:9090\")\n"
+    "  2. Then run felix_agent with a mode and options:\n"
+    "       felix_agent --mode MODE [options]\n"
+    "\n"
+    "MODES (--mode)\n"
+    "  play          a trained brain (--model) drives; you watch\n"
+    "  scripted      the hand-written driver drives (to compare with a brain)\n"
+    "  random        random moves (shows how far pure luck gets)\n"
+    "  exam          grades --model on mazes and levels it has never seen, then prints a score\n"
+    "  test          the strict independent test of --model (moving-wall mazes and levels,\n"
+    "                plain Expert mazes)\n"
+    "  sweep         drives --model (or the hand-written driver) on every hand-made level and\n"
+    "                prints a table\n"
+    "  train         trains a new brain by evolution        (options: felix_agent --help train)\n"
+    "  ppo           trains a brain step by step with PPO   (options: felix_agent --help ppo)\n"
+    "  frc           trains robots for the FRC 2026 game    (options: felix_agent --help frc)\n"
+    "  fingerprint   prints a brain's answers to fixed inputs; run it on two computers to check\n"
+    "                they compute exactly the same (no simulator needed)\n"
+    "\n"
+    "CHOOSE THE MAZE  (with none of these: the maze the simulator window shows)\n"
+    "  --difficulty D    random mazes: 1 Easy, 2 Medium, 3 Narrow, 4 Hard, 5 Expert\n"
+    "                    (a new maze every drive; with --moving: 1 to 3)\n"
+    "  --maze-seed M     with --difficulty: always the same maze, number M\n"
+    "  --level N         a hand-made level, 1 to 6\n"
+    "  --moving          mazes with moving walls\n"
+    "  --moving-level N  a hand-made level with moving walls, 1 to 4\n"
+    "\n"
+    "CHOOSE THE BRAIN\n"
+    "  --model PATH      the brain file, for example models/felix_general.txt\n"
+    "                    (default for play, exam and test: models/felix.txt)\n"
+    "  --actions N       2 = forward + turn, 3 = also slide sideways; must match the brain\n"
+    "                    (default: as many as the brain file has)\n"
+    "\n"
+    "RULES OF THE DRIVE\n"
+    "  --episodes N      how many drives (default 20; in sweep: per level)\n"
+    "  --seed S          number of the first drive (default 1); the same seed gives the same mazes\n"
+    "  --guide G         oracle = a GPS-style route guide from the full maze\n"
+    "                    sensed = the robot builds its own map from its sensors\n"
+    "                    auto   = sensed in plain mazes, oracle in mazes with moving walls\n"
+    "                    (default: the simulator's setting, normally auto without GPS)\n"
+    "  --goal G          touch  = touching the goal cell counts (the simulator's default)\n"
+    "                    center = the robot's centre must be inside the goal cell\n"
+    "  --time-limit T    fixed = 30 s, route = scaled to the maze (the simulator's default),\n"
+    "                    long = 5 minutes\n"
+    "\n"
+    "CONNECTION\n"
+    "  --host H          the computer running the simulator (default 127.0.0.1 = this computer)\n"
+    "  --port P          the port the simulator listens on (default 9090)\n"
+    "  --servers N       exam, train, ppo, frc: use N simulators on ports P, P+1, ... (much faster)\n"
+    "\n"
+    "EXAMPLES\n"
+    "  felix_agent --mode play --model models/felix_general.txt --difficulty 3 --guide oracle\n"
+    "  felix_agent --mode play --level 6 --episodes 3\n"
+    "  felix_agent --mode scripted --difficulty 5 --guide oracle --actions 2\n"
+    "  felix_agent --mode exam --model models/felix_general.txt --guide oracle\n"
+    "\n"
+    "MORE HELP\n"
+    "  felix_agent --help train      training by evolution (train, and the exam it uses)\n"
+    "  felix_agent --help ppo        training with PPO\n"
+    "  felix_agent --help frc        training for the FRC 2026 game\n"
+    "  felix_agent --help advanced   sensor versions, the robot's route planner, timing\n"
+    "  felix_agent --help all        everything on one page\n";
+
+const char* kTrain =
+    "TRAINING BY EVOLUTION  (--mode train)\n"
+    "  Trains ONE brain on endless new random mazes, from easy to hard. Every so often it takes an\n"
+    "  exam on mazes it has never seen and saves the brain whenever the exam score improves.\n"
+    "  Tip: start several hidden simulators at once with with_sims.sh / with_sims.ps1.\n"
+    "\n"
+    "  WHERE TO SAVE, WHEN TO STOP\n"
+    "  --model PATH        where to save the brain (default models/felix_general.txt;\n"
+    "                      with --level N: models/felix_levelNN.txt)\n"
+    "  --init MODEL        continue from this brain instead of starting from scratch\n"
+    "  --minutes M         stop after M minutes (default: no limit)\n"
+    "  --generations G     stop after G rounds (default 3000; 1000 with --level)\n"
+    "  --target F          stop when the exam reaches this success rate (default 0.95)\n"
+    "  --log PATH          CSV log of the progress (default logs/train_general.csv)\n"
+    "  --checkpoints DIR   also save every examined brain as DIR/gen_NNNNN.txt\n"
+    "\n"
+    "  WHAT TO TRAIN ON\n"
+    "  --level N           train on that one hand-made level only\n"
+    "  --moving            train and take exams on moving-wall mazes (+ the moving levels)\n"
+    "  --mazes-per-gen N   new mazes per round (default 8; more = fairer, slower)\n"
+    "  --mix-static K      K plain mazes in every round (keeps the maze skills while learning\n"
+    "                      moving walls)\n"
+    "  --promote-at F      share of exam mazes to solve before moving to the next difficulty\n"
+    "                      (default 0.9)\n"
+    "  --speed-bonus B     extra score for reaching the goal fast (default 0.5; 0 = only arriving counts)\n"
+    "\n"
+    "  THE EXAM AND THE TEST\n"
+    "  --exam-mazes N      exam mazes per difficulty (default 20; also used by --mode exam)\n"
+    "  --test-mazes N      an extra independent TEST at every exam: N new mazes per difficulty, plus\n"
+    "  --test-levels N       N drives on each hand-made level (default 10), plus\n"
+    "  --test-static N       N plain Expert mazes (default 30). Only logged, never used to save or stop.\n"
+    "\n"
+    "  HOW IT LEARNS\n"
+    "  --hidden A,B        sizes of the brain's middle layers (default 16,16)\n"
+    "  --seed S            starting point of the random numbers (default 1)\n"
+    "  --lambda N          changed copies of the brain tried per round (default 8)\n"
+    "  --sigma S           how big the changes are (default 0.1; smaller to fine-tune with --init)\n"
+    "  --antithetic        try the changes in mirrored +/- pairs (a fairer comparison)\n"
+    "  --update U          best = keep the best copy (default); nes = every copy's score moves the\n"
+    "                      brain a little (use with --antithetic)\n"
+    "  --lr X              step size for --update nes (default 0.005)\n"
+    "\n"
+    "  EXAMPLE (Windows, 8 simulators, 1 hour):\n"
+    "    .\\with_sims.ps1 --servers 8 --mode train --model models/my_brain.txt --minutes 60\n";
+
+const char* kPpo =
+    "TRAINING WITH PPO  (--mode ppo)\n"
+    "  Learns from every single step, like a coach reviewing game tape, instead of only from\n"
+    "  final scores.\n"
+    "\n"
+    "  --model PATH        where to save the brain (default models/felix_ppo.txt)\n"
+    "  --init MODEL        start from this brain (a smaller one is widened to --hidden)\n"
+    "  --hidden A,B        sizes of the brain's middle layers (default 16,16)\n"
+    "  --obs V             which sensor set to train with (see felix_agent --help advanced)\n"
+    "  --symmetric         mirror-symmetric brain: a mirrored situation always gets the mirrored answer\n"
+    "                      (saved as a normal brain with doubled middle layers)\n"
+    "  --minutes M         stop after M minutes\n"
+    "  --checkpoints DIR   folder for the training state (needed for --resume)\n"
+    "  --resume            continue a stopped run from DIR/state_latest.txt\n"
+    "  --steps-per-env N   steps per simulator per round (default 2048)\n"
+    "  --report S          print a readable progress report every S seconds (default 120; 0 = off)\n"
+    "  --timeout-penalty P a timeout counts as a failure costing P (e.g. 5, like a crash; default 0)\n"
+    "  --static-share F    share of training drives on plain mazes (default 0.2)\n"
+    "  --dodge F           share of moving-wall drives that start in the path of a moving wall\n"
+    "                      (dodge practice; default 0)\n"
+    "  --near-goal F       share of drives that start 1-4 cells from the goal (practice of the final\n"
+    "                      approach; exams always start normally)\n"
+    "  --retry N           drive the same maze again until the goal is reached, at most N tries\n";
+
+const char* kFrc =
+    "TRAINING FOR THE FRC 2026 GAME  (--mode frc, with frc_sim)\n"
+    "  Self-play: all 6 robots in every match are copies of the current champion with small changes;\n"
+    "  the best ones become the next champion. Uses simulators on ports --port .. --port+N-1.\n"
+    "\n"
+    "  --servers N         number of frc_sim simulators\n"
+    "  --model PATH        where to save the champion\n"
+    "  --init MODEL        start from this champion\n"
+    "  --hidden A,B        sizes of the brain's middle layers\n"
+    "  --sigma S           how big the changes are\n"
+    "  --minutes M         stop after M minutes\n"
+    "  --checkpoints DIR   folder for the training state;  --resume continues from it\n"
+    "  --log PATH          CSV log of the progress\n"
+    "  --matches N         matches per round, played in pairs on the same seed\n"
+    "                      (default: one per simulator)\n"
+    "  --step-size X       how far the champion moves towards the best copies per round (default 1)\n"
+    "  --eval-every N      rounds between progress checks against the scripted robots (default 10)\n"
+    "  --opponent MODEL    also check the champion against this frozen brain\n"
+    "  --freeze-at N       freeze the champion of round N as that opponent\n"
+    "  --report S          print a training summary every S seconds (default: off)\n";
+
+const char* kAdvanced =
+    "ADVANCED OPTIONS\n"
+    "  --obs V             which sensor set the robot gets (default: what the brain needs):\n"
+    "                        1 =  11 values: 7 distance rays, route direction, distance left, speed\n"
+    "                        2 =  18: + how fast each ray's distance changes\n"
+    "                        3 =  23: + where the nearest moving wall is and how it moves\n"
+    "                        4 =  58: + 3 rear rays and a memory of the readings 1 s and 3 s ago\n"
+    "                        5 = 112: + a two-layer memory (0.5-2 s of sensor history and\n"
+    "                            predictions of the moving walls it tracks)\n"
+    "                      default when training --moving: 2\n"
+    "  --planner P         the robot's own route planner (with --guide sensed):\n"
+    "                        old = moving walls only where seen, tracked = uses the tracked moving walls,\n"
+    "                        predictive = also avoids where they will be, auto = tracked with --obs 5\n"
+    "  --gps-plain on|off  with --guide auto: GPS-style guide in plain mazes (simulator default: off)\n"
+    "  --gps-moving on|off with --guide auto: GPS-style guide with moving walls (simulator default: off)\n"
+    "  --test-round K      test mode: 0 = the independent test (default); 1-9 = extra fresh test sets\n"
+    "  --bench             print the time per brain calculation and per simulator round trip\n";
+
+}  // namespace
+
+bool isHelpFlag(const std::string& a) {
+  return a == "-h" || a == "--help" || a == "-help" || a == "help" || a == "-?" || a == "/?" ||
+         a == "/h" || a == "--h";
+}
+
+bool printUsage(const std::string& topic) {
+  if (topic.empty()) {
+    std::fputs(kOverview, stdout);
+  } else if (topic == "train" || topic == "exam") {
+    std::fputs(kTrain, stdout);
+  } else if (topic == "ppo") {
+    std::fputs(kPpo, stdout);
+  } else if (topic == "frc") {
+    std::fputs(kFrc, stdout);
+  } else if (topic == "advanced") {
+    std::fputs(kAdvanced, stdout);
+  } else if (topic == "all") {
+    std::fputs(kOverview, stdout);
+    for (const char* part : {kTrain, kPpo, kFrc, kAdvanced}) {
+      std::fputs("\n", stdout);
+      std::fputs(part, stdout);
+    }
+  } else {
+    std::fputs(kOverview, stdout);
+    return false;
+  }
+  return true;
 }
 
 bool parseArgs(int argc, char** argv, Options& o) {
@@ -328,7 +441,11 @@ bool parseArgs(int argc, char** argv, Options& o) {
       if (o.testRound < 0 || o.testRound > 9) throw std::invalid_argument("--test-round must be 0 to 9");
     }
     else if (a == "--bench") o.bench = true;
-    else if (a == "--help" || a == "-h") return false;
+    else if (isHelpFlag(a)) {
+      o.help = true;  // "felix_agent --help train" shows the help on one topic
+      if (i + 1 < argc && argv[i + 1][0] != '-') o.helpTopic = argv[++i];
+      return false;
+    }
     else throw std::invalid_argument("unknown option " + a);
   }
   return o.mode == "random" || o.mode == "scripted" || o.mode == "play" || o.mode == "train" ||
