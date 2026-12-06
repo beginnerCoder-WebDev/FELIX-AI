@@ -18,6 +18,8 @@ const char* kOverview =
     "     (wait until it says \"listening on 0.0.0.0:9090\")\n"
     "  2. Then run felix_agent with a mode and options:\n"
     "       felix_agent --mode MODE [options]\n"
+    "     (felix_agent = build/felix_agent, Windows: .\\build\\felix_agent.exe. Run setup-shortcuts\n"
+    "     once in the FELIX-AI folder and you can type just: felix --mode MODE [options])\n"
     "\n"
     "  --mode is the ONLY required option. Every other option is optional: leave it out and the\n"
     "  default shown in parentheses is used. [options] means \"any of the optional options below\".\n"
