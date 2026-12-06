@@ -505,7 +505,7 @@ int run(Options o) {
   }
   // play
   if (!std::ifstream(o.model))
-    throw std::runtime_error("no model file " + o.model + " yet: train one with --mode train, or pass --model NAME (see felix_agent --help)");
+    throw std::runtime_error("no model file " + o.model + " yet: train one with --mode train, or pass --model NAME (see felix --help)");
   Mlp net = loadModelFor(o.model, env);
   MlpAgent agent(net);
   return runEpisodes(o, env, agent, &net);
@@ -534,12 +534,12 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "error: choose what to do with --mode, for example --mode play\n");
       else
         std::fprintf(stderr, "error: unknown mode \"%s\"\n", o.mode.c_str());
-      std::fprintf(stderr, "Run \"felix_agent --help\" to see all modes and options.\n");
+      std::fprintf(stderr, "Run \"felix --help\" to see all modes and options.\n");
       return 2;
     }
   } catch (const std::exception& e) {
     std::fprintf(stderr, "error: %s\n", e.what());
-    std::fprintf(stderr, "Run \"felix_agent --help\" to see all modes and options.\n");
+    std::fprintf(stderr, "Run \"felix --help\" to see all modes and options.\n");
     return 2;
   }
   try {

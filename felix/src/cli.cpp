@@ -9,17 +9,33 @@ namespace rl {
 
 namespace {
 
+// What to type differs between Windows and macOS/Linux, so the help shows the one for this computer.
+#ifdef _WIN32
+#define FELIX_FULL_PATH ".\\build\\felix_agent.exe"
+#define FELIX_SETUP "powershell -ExecutionPolicy Bypass -File .\\setup-shortcuts.ps1"
+#else
+#define FELIX_FULL_PATH "./build/felix_agent"
+#define FELIX_SETUP "./setup-shortcuts.sh"
+#endif
+
 const char* kOverview =
-    "felix_agent - the F.E.L.I.X. trainer: drives robots in the simulator and trains their AI brains.\n"
+    "felix - the F.E.L.I.X. AI program: drives robots in the simulator and trains their AI brains.\n"
+    "\n"
+    "WHAT TO TYPE\n"
+    "  Every command in this help starts with the word  felix  (the name of this program).\n"
+    "  felix works in any folder after a one-time setup. In the FELIX-AI folder run:\n"
+    "      " FELIX_SETUP "\n"
+    "  then open a NEW window. Until you do that, go to the felix folder and type the full path\n"
+    "  instead of the word felix:\n"
+    "      felix --mode play            becomes      " FELIX_FULL_PATH " --mode play\n"
+    "  Options such as --mode or -h never work alone: they always come after felix.\n"
     "\n"
     "HOW TO USE\n"
-    "  1. In another window, start a simulator in AI mode, for example:\n"
+    "  1. In another window, from the FELIX-AI folder, start a simulator in AI mode:\n"
     "       godot --path felix_sim -- --ai --realtime\n"
-    "     (wait until it says \"listening on 0.0.0.0:9090\")\n"
-    "  2. Then run felix_agent with a mode and options:\n"
-    "       felix_agent --mode MODE [options]\n"
-    "     (felix_agent = build/felix_agent, Windows: .\\build\\felix_agent.exe. Run setup-shortcuts\n"
-    "     once in the FELIX-AI folder and you can type just: felix --mode MODE [options])\n"
+    "     (godot = your Godot 4.7 _console.exe; wait until it says \"listening on 0.0.0.0:9090\")\n"
+    "  2. Then give felix a mode and options:\n"
+    "       felix --mode MODE [options]\n"
     "\n"
     "  --mode is the ONLY required option. Every other option is optional: leave it out and the\n"
     "  default shown in parentheses is used. [options] means \"any of the optional options below\".\n"
@@ -33,16 +49,16 @@ const char* kOverview =
     "                plain Expert mazes)\n"
     "  sweep         drives --model (or the hand-written driver) on every hand-made level and\n"
     "                prints a table\n"
-    "  train         trains a new brain by evolution        (options: felix_agent --help train)\n"
-    "  ppo           trains a brain step by step with PPO   (options: felix_agent --help ppo)\n"
-    "  frc           trains robots for the FRC 2026 game    (options: felix_agent --help frc)\n"
+    "  train         trains a new brain by evolution        (options: felix --help train)\n"
+    "  ppo           trains a brain step by step with PPO   (options: felix --help ppo)\n"
+    "  frc           trains robots for the FRC 2026 game    (options: felix --help frc)\n"
     "  fingerprint   prints a brain's answers to fixed inputs; run it on two computers to check\n"
     "                they compute exactly the same (no simulator needed)\n"
     "\n"
     "CHOOSE THE MAZE  (optional)\n"
     "  Without these options, the robot drives the maze that is currently selected in the Godot\n"
     "  simulator window (the one you picked there with the maze list, the buttons or keys like N,\n"
-    "  R and 1-9). With them, felix_agent picks the maze itself:\n"
+    "  R and 1-9). With them, felix picks the maze itself:\n"
     "  --difficulty D    random mazes: 1 Easy, 2 Medium, 3 Narrow, 4 Hard, 5 Expert\n"
     "                    (a new maze every drive; with --moving: 1 to 3)\n"
     "  --maze-seed M     with --difficulty: always the same maze, number M\n"
@@ -83,17 +99,17 @@ const char* kOverview =
     "  --servers N       exam, train, ppo, frc: use N simulators on ports P, P+1, ... (much faster)\n"
     "\n"
     "EXAMPLES\n"
-    "  felix_agent --mode play --model maze --difficulty 3 --guide oracle\n"
-    "  felix_agent --mode play --model level6 --level 6 --episodes 3 --guide oracle\n"
-    "  felix_agent --mode scripted --difficulty 5 --guide oracle --actions 2\n"
-    "  felix_agent --mode exam --model maze --guide oracle\n"
+    "  felix --mode play --model maze --difficulty 3 --guide oracle\n"
+    "  felix --mode play --model level6 --level 6 --episodes 3 --guide oracle\n"
+    "  felix --mode scripted --difficulty 5 --guide oracle --actions 2\n"
+    "  felix --mode exam --model maze --guide oracle\n"
     "\n"
     "MORE HELP\n"
-    "  felix_agent --help train      training by evolution (train, and the exam it uses)\n"
-    "  felix_agent --help ppo        training with PPO\n"
-    "  felix_agent --help frc        training for the FRC 2026 game\n"
-    "  felix_agent --help advanced   sensor versions, the robot's route planner, timing\n"
-    "  felix_agent --help all        everything on one page\n";
+    "  felix --help train      training by evolution (train, and the exam it uses)\n"
+    "  felix --help ppo        training with PPO\n"
+    "  felix --help frc        training for the FRC 2026 game\n"
+    "  felix --help advanced   sensor versions, the robot's route planner, timing\n"
+    "  felix --help all        everything on one page\n";
 
 const char* kTrain =
     "TRAINING BY EVOLUTION  (--mode train; every option below is optional)\n"
@@ -148,7 +164,7 @@ const char* kPpo =
     "  --model NAME        name to save the brain under, in models/ (default felix_ppo)\n"
     "  --init NAME         start from this brain (a smaller one is widened to --hidden)\n"
     "  --hidden A,B        sizes of the brain's middle layers (default 16,16)\n"
-    "  --obs V             which sensor set to train with (see felix_agent --help advanced)\n"
+    "  --obs V             which sensor set to train with (see felix --help advanced)\n"
     "  --symmetric         mirror-symmetric brain: a mirrored situation always gets the mirrored answer\n"
     "                      (saved as a normal brain with doubled middle layers)\n"
     "  --minutes M         stop after M minutes\n"
@@ -461,7 +477,7 @@ bool parseArgs(int argc, char** argv, Options& o) {
     }
     else if (a == "--bench") o.bench = true;
     else if (isHelpFlag(a)) {
-      o.help = true;  // "felix_agent --help train" shows the help on one topic
+      o.help = true;  // "felix --help train" shows the help on one topic
       if (i + 1 < argc && argv[i + 1][0] != '-') o.helpTopic = argv[++i];
       return false;
     }
@@ -532,7 +548,7 @@ std::string availableModels() {
     for (const std::string& n : names) list += (list.empty() ? "" : ", ") + n;
     return "Brains in " + dir.string() + ": " + list;
   }
-  return "No models folder found here; run felix_agent from the felix folder, or give the full path.";
+  return "No models folder found here; run felix from the felix folder, or give the full path.";
 }
 
 const char* kShortNameHelp = "Short names: best, maze, moving, level1 ... level6, frc.";
