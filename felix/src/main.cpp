@@ -397,11 +397,19 @@ int runFrc(const Options& o) {
 }
 
 int run(Options o) {
+  // Brain names: "--model felix_general" = "--model models/felix_general.txt" (see resolveModelFor*).
+  const bool saves = o.mode == "train" || o.mode == "ppo" || o.mode == "frc";
+  const bool loads = o.mode == "play" || o.mode == "exam" || o.mode == "test" || o.mode == "fingerprint" ||
+                     (o.mode == "sweep" && !o.model.empty());
+  if (saves) o.model = resolveModelForWriting(o.model);
+  else if (loads) o.model = resolveModelForReading(o.model);
+  if (!o.init.empty()) o.init = resolveModelForReading(o.init);
+  if (!o.opponent.empty()) o.opponent = resolveModelForReading(o.opponent);
   if (o.mode == "frc") return runFrc(o);
   if (o.model.empty() && o.mode == "ppo") o.model = "models/felix_ppo.txt";
   // Driving / testing without --model: the current presentation model (one model for every maze).
   if (o.model.empty() && (o.mode == "play" || o.mode == "test" || o.mode == "exam"))
-    o.model = kCurrentModelPath;
+    o.model = resolveModelForReading(kCurrentModelPath);
   if (o.mode == "ppo" || o.mode == "train") {
     // Never let training overwrite the presentation models or their protected backup.
     std::string m = o.model;
@@ -508,6 +516,7 @@ int main(int argc, char** argv) {
   std::setvbuf(stdout, nullptr, _IOLBF, 0);  // line by line, also into log files (training progress shows live)
   std::signal(SIGINT, onCtrlC);
   Options o;
+  setProgramPath(argv[0]);
   try {
     if (argc == 1) {  // no options at all: show the help
       printUsage();

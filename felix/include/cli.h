@@ -72,6 +72,15 @@ bool isHelpFlag(const std::string& a);
 // Returns false for an unknown topic (the overview is printed then).
 bool printUsage(const std::string& topic = "");
 
+// Brain names: "--model felix_general" works as well as "--model models/felix_general.txt".
+// setProgramPath remembers where felix_agent is, so its models folder is found from any folder.
+void setProgramPath(const char* argv0);
+// A brain to load: tries the name as given, then with ".txt", then in models/ and models/per_level/
+// (in the current folder, then next to the program). Throws, listing the brains found, if none exists.
+std::string resolveModelForReading(const std::string& name);
+// A brain to save: a bare name (no folder) goes into the models folder, with ".txt" added if missing.
+std::string resolveModelForWriting(const std::string& name);
+
 // models/felix_levelNN.txt (NN = level, 01 if unknown): for --level training.
 std::string defaultModelPath(int level);
 // The general model: models/felix_general.txt.

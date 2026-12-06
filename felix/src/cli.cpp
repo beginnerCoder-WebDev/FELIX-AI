@@ -1,6 +1,8 @@
 #include "cli.h"
 
+#include <algorithm>
 #include <cstdio>
+#include <filesystem>
 #include <stdexcept>
 
 namespace rl {
@@ -44,9 +46,9 @@ const char* kOverview =
     "  --moving-level N  a hand-made level with moving walls, 1 to 4\n"
     "\n"
     "CHOOSE THE BRAIN  (optional)\n"
-    "  --model PATH      the brain file, for example models/felix_general.txt\n"
-    "                    (default for play, exam and test: models/felix.txt; for sweep: the\n"
-    "                    hand-written driver)\n"
+    "  --model NAME      the brain: just its name, like felix_general (or a full path to a file;\n"
+    "                    list your brains with: dir models). Default for play, exam and\n"
+    "                    test: felix; for sweep: the hand-written driver\n"
     "  --actions N       2 = forward + turn, 3 = also slide sideways; must match the brain\n"
     "                    (default: as many as the brain file has)\n"
     "\n"
@@ -68,10 +70,10 @@ const char* kOverview =
     "  --servers N       exam, train, ppo, frc: use N simulators on ports P, P+1, ... (much faster)\n"
     "\n"
     "EXAMPLES\n"
-    "  felix_agent --mode play --model models/felix_general.txt --difficulty 3 --guide oracle\n"
+    "  felix_agent --mode play --model felix_general --difficulty 3 --guide oracle\n"
     "  felix_agent --mode play --level 6 --episodes 3\n"
     "  felix_agent --mode scripted --difficulty 5 --guide oracle --actions 2\n"
-    "  felix_agent --mode exam --model models/felix_general.txt --guide oracle\n"
+    "  felix_agent --mode exam --model felix_general --guide oracle\n"
     "\n"
     "MORE HELP\n"
     "  felix_agent --help train      training by evolution (train, and the exam it uses)\n"
@@ -87,9 +89,9 @@ const char* kTrain =
     "  Tip: start several hidden simulators at once with with_sims.sh / with_sims.ps1.\n"
     "\n"
     "  WHERE TO SAVE, WHEN TO STOP\n"
-    "  --model PATH        where to save the brain (default models/felix_general.txt;\n"
-    "                      with --level N: models/felix_levelNN.txt)\n"
-    "  --init MODEL        continue from this brain instead of starting from scratch\n"
+    "  --model NAME        name to save the brain under, saved in models/ (default felix_general;\n"
+    "                      with --level N: felix_levelNN). A full path saves exactly there.\n"
+    "  --init NAME         continue from this brain instead of starting from scratch\n"
     "  --minutes M         stop after M minutes (default: no limit)\n"
     "  --generations G     stop after G rounds (default 3000; 1000 with --level)\n"
     "  --target F          stop when the exam reaches this success rate (default 0.95)\n"
@@ -123,15 +125,15 @@ const char* kTrain =
     "  --lr X              step size for --update nes (default 0.005)\n"
     "\n"
     "  EXAMPLE (Windows, 8 simulators, 1 hour):\n"
-    "    .\\with_sims.ps1 --servers 8 --mode train --model models/my_brain.txt --minutes 60\n";
+    "    .\\with_sims.ps1 --servers 8 --mode train --model my_brain --minutes 60\n";
 
 const char* kPpo =
     "TRAINING WITH PPO  (--mode ppo; every option below is optional)\n"
     "  Learns from every single step, like a coach reviewing game tape, instead of only from\n"
     "  final scores.\n"
     "\n"
-    "  --model PATH        where to save the brain (default models/felix_ppo.txt)\n"
-    "  --init MODEL        start from this brain (a smaller one is widened to --hidden)\n"
+    "  --model NAME        name to save the brain under, in models/ (default felix_ppo)\n"
+    "  --init NAME         start from this brain (a smaller one is widened to --hidden)\n"
     "  --hidden A,B        sizes of the brain's middle layers (default 16,16)\n"
     "  --obs V             which sensor set to train with (see felix_agent --help advanced)\n"
     "  --symmetric         mirror-symmetric brain: a mirrored situation always gets the mirrored answer\n"
@@ -155,8 +157,8 @@ const char* kFrc =
     "  the best ones become the next champion. Uses simulators on ports --port .. --port+N-1.\n"
     "\n"
     "  --servers N         number of frc_sim simulators\n"
-    "  --model PATH        where to save the champion\n"
-    "  --init MODEL        start from this champion\n"
+    "  --model NAME        name to save the champion under, in models/\n"
+    "  --init NAME         start from this champion\n"
     "  --hidden A,B        sizes of the brain's middle layers\n"
     "  --sigma S           how big the changes are\n"
     "  --minutes M         stop after M minutes\n"
@@ -166,7 +168,7 @@ const char* kFrc =
     "                      (default: one per simulator)\n"
     "  --step-size X       how far the champion moves towards the best copies per round (default 1)\n"
     "  --eval-every N      rounds between progress checks against the scripted robots (default 10)\n"
-    "  --opponent MODEL    also check the champion against this frozen brain\n"
+    "  --opponent NAME     also check the champion against this frozen brain\n"
     "  --freeze-at N       freeze the champion of round N as that opponent\n"
     "  --report S          print a training summary every S seconds (default: off)\n";
 
@@ -455,6 +457,89 @@ bool parseArgs(int argc, char** argv, Options& o) {
   return o.mode == "random" || o.mode == "scripted" || o.mode == "play" || o.mode == "train" ||
          o.mode == "sweep" || o.mode == "fingerprint" || o.mode == "exam" ||
          o.mode == "ppo" || o.mode == "test" || o.mode == "frc";
+}
+
+namespace {
+
+namespace fs = std::filesystem;
+
+std::string g_programDir;  // folder of felix_agent itself (felix/build), if known
+
+// Folders that may hold the brains: models/ in the current folder, then felix/models next to the program.
+std::vector<fs::path> modelFolders() {
+  std::vector<fs::path> dirs = {fs::path("models")};
+  if (!g_programDir.empty()) {
+    std::error_code ec;
+    fs::path d = fs::weakly_canonical(fs::path(g_programDir) / ".." / "models", ec);
+    if (!ec) dirs.push_back(d);
+  }
+  return dirs;
+}
+
+bool isFile(const fs::path& p) {
+  std::error_code ec;
+  return fs::is_regular_file(p, ec);
+}
+
+// "Brains in ...: felix, felix_general, ..." for the error message.
+std::string availableModels() {
+  for (const fs::path& dir : modelFolders()) {
+    std::error_code ec;
+    if (!fs::is_directory(dir, ec)) continue;
+    std::vector<std::string> names;
+    for (const char* sub : {"", "per_level"}) {
+      fs::path d = sub[0] ? dir / sub : dir;
+      if (!fs::is_directory(d, ec)) continue;
+      for (const auto& e : fs::directory_iterator(d, ec))
+        if (e.is_regular_file() && e.path().extension() == ".txt") names.push_back(e.path().stem().string());
+    }
+    if (names.empty()) continue;
+    std::sort(names.begin(), names.end());
+    std::string list;
+    for (const std::string& n : names) list += (list.empty() ? "" : ", ") + n;
+    return "Brains in " + dir.string() + ": " + list;
+  }
+  return "No models folder found here; run felix_agent from the felix folder, or give the full path.";
+}
+
+}  // namespace
+
+void setProgramPath(const char* argv0) {
+  if (!argv0 || !argv0[0]) return;
+  std::error_code ec;
+  fs::path p = fs::absolute(fs::path(argv0), ec);
+  if (!ec) g_programDir = p.parent_path().string();
+}
+
+std::string resolveModelForReading(const std::string& name) {
+  if (name.empty()) return name;
+  const fs::path given(name);
+  const bool noExt = given.extension() != ".txt";  // names like felix_moving_62.5 still get ".txt"
+  std::vector<fs::path> tries = {given};
+  if (noExt) tries.push_back(fs::path(name + ".txt"));
+  if (!given.has_parent_path()) {  // a bare name: look in the models folders too
+    for (const fs::path& dir : modelFolders()) {
+      for (const fs::path& d : {dir, dir / "per_level"}) {
+        tries.push_back(d / name);
+        if (noExt) tries.push_back(d / (name + ".txt"));
+      }
+    }
+  }
+  for (const fs::path& t : tries)
+    if (isFile(t)) return t.string();
+  throw std::invalid_argument("no brain called \"" + name + "\". " + availableModels());
+}
+
+std::string resolveModelForWriting(const std::string& name) {
+  if (name.empty()) return name;
+  const fs::path given(name);
+  if (given.has_parent_path()) return name;  // a path: save exactly there
+  const std::string file = given.extension() == ".txt" ? name : name + ".txt";
+  for (const fs::path& dir : modelFolders()) {
+    std::error_code ec;
+    if (fs::is_directory(dir, ec)) return (dir / file).string();
+  }
+  return (fs::path("models") / file).string();
 }
 
 std::string defaultModelPath(int level) {
