@@ -37,7 +37,10 @@ const char* kOverview =
     "  fingerprint   prints a brain's answers to fixed inputs; run it on two computers to check\n"
     "                they compute exactly the same (no simulator needed)\n"
     "\n"
-    "CHOOSE THE MAZE  (optional; with none of these: the maze the simulator window shows)\n"
+    "CHOOSE THE MAZE  (optional)\n"
+    "  Without these options, the robot drives the maze that is currently selected in the Godot\n"
+    "  simulator window (the one you picked there with the maze list, the buttons or keys like N,\n"
+    "  R and 1-9). With them, felix_agent picks the maze itself:\n"
     "  --difficulty D    random mazes: 1 Easy, 2 Medium, 3 Narrow, 4 Hard, 5 Expert\n"
     "                    (a new maze every drive; with --moving: 1 to 3)\n"
     "  --maze-seed M     with --difficulty: always the same maze, number M\n"
@@ -46,9 +49,17 @@ const char* kOverview =
     "  --moving-level N  a hand-made level with moving walls, 1 to 4\n"
     "\n"
     "CHOOSE THE BRAIN  (optional)\n"
-    "  --model NAME      the brain: just its name, like felix_general (or a full path to a file;\n"
-    "                    list your brains with: dir models). Default for play, exam and\n"
-    "                    test: felix; for sweep: the hand-written driver\n"
+    "  --model NAME      which brain drives (default for play, exam and test: best;\n"
+    "                    for sweep: the hand-written driver). Short names for the main brains:\n"
+    "                      NAME       WHAT IT IS                                FILE (in models/)\n"
+    "                      best       current best: no GPS, memory, slides      felix.txt\n"
+    "                      maze       plain mazes; add --guide oracle           felix_general.txt\n"
+    "                      moving     moving walls (older); add --guide oracle  felix_moving.txt\n"
+    "                      level1     one hand-made level each, level1 to       per_level/\n"
+    "                      ...level6  level6; add --level N --guide oracle     felix_level01-06.txt\n"
+    "                      frc        FRC 2026 game champion (frc_sim)          frc_champion.txt\n"
+    "                    Any other brain: its file name without .txt (list them: dir models),\n"
+    "                    or a full path to the file.\n"
     "  --actions N       2 = forward + turn, 3 = also slide sideways; must match the brain\n"
     "                    (default: as many as the brain file has)\n"
     "\n"
@@ -70,10 +81,10 @@ const char* kOverview =
     "  --servers N       exam, train, ppo, frc: use N simulators on ports P, P+1, ... (much faster)\n"
     "\n"
     "EXAMPLES\n"
-    "  felix_agent --mode play --model felix_general --difficulty 3 --guide oracle\n"
-    "  felix_agent --mode play --level 6 --episodes 3\n"
+    "  felix_agent --mode play --model maze --difficulty 3 --guide oracle\n"
+    "  felix_agent --mode play --model level6 --level 6 --episodes 3 --guide oracle\n"
     "  felix_agent --mode scripted --difficulty 5 --guide oracle --actions 2\n"
-    "  felix_agent --mode exam --model felix_general --guide oracle\n"
+    "  felix_agent --mode exam --model maze --guide oracle\n"
     "\n"
     "MORE HELP\n"
     "  felix_agent --help train      training by evolution (train, and the exam it uses)\n"
@@ -476,6 +487,26 @@ std::vector<fs::path> modelFolders() {
   return dirs;
 }
 
+// Short, clear names for the main brains (the files keep their names, so nothing else breaks).
+struct ShortName {
+  const char* name;
+  const char* file;
+};
+const ShortName kShortNames[] = {
+    {"best", "felix"},          // the current best brain: no GPS, memory, can slide sideways
+    {"maze", "felix_general"},  // plain mazes, with the GPS-style route guide
+    {"moving", "felix_moving"}, // mazes with moving walls (older)
+    {"level1", "felix_level01"}, {"level2", "felix_level02"}, {"level3", "felix_level03"},
+    {"level4", "felix_level04"}, {"level5", "felix_level05"}, {"level6", "felix_level06"},
+    {"frc", "frc_champion"},    // the FRC 2026 game champion (for frc_sim)
+};
+
+const char* shortNameFile(const std::string& name) {
+  for (const ShortName& s : kShortNames)
+    if (name == s.name) return s.file;
+  return nullptr;
+}
+
 bool isFile(const fs::path& p) {
   std::error_code ec;
   return fs::is_regular_file(p, ec);
@@ -502,6 +533,8 @@ std::string availableModels() {
   return "No models folder found here; run felix_agent from the felix folder, or give the full path.";
 }
 
+const char* kShortNameHelp = "Short names: best, maze, moving, level1 ... level6, frc.";
+
 }  // namespace
 
 void setProgramPath(const char* argv0) {
@@ -513,6 +546,7 @@ void setProgramPath(const char* argv0) {
 
 std::string resolveModelForReading(const std::string& name) {
   if (name.empty()) return name;
+  if (const char* file = shortNameFile(name)) return resolveModelForReading(file);  // best, maze, ...
   const fs::path given(name);
   const bool noExt = given.extension() != ".txt";  // names like felix_moving_62.5 still get ".txt"
   std::vector<fs::path> tries = {given};
@@ -527,11 +561,13 @@ std::string resolveModelForReading(const std::string& name) {
   }
   for (const fs::path& t : tries)
     if (isFile(t)) return t.string();
-  throw std::invalid_argument("no brain called \"" + name + "\". " + availableModels());
+  throw std::invalid_argument("no brain called \"" + name + "\". " + kShortNameHelp + " " + availableModels());
 }
 
 std::string resolveModelForWriting(const std::string& name) {
   if (name.empty()) return name;
+  if (shortNameFile(name))
+    throw std::invalid_argument("\"" + name + "\" is the short name of an existing brain; choose another name to save under");
   const fs::path given(name);
   if (given.has_parent_path()) return name;  // a path: save exactly there
   const std::string file = given.extension() == ".txt" ? name : name + ".txt";
