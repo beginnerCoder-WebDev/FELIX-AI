@@ -56,7 +56,7 @@ const char* kOverview =
     "                      maze       plain mazes; add --guide oracle           felix_general.txt\n"
     "                      moving     moving walls (older); add --guide oracle  felix_moving.txt\n"
     "                      level1     one hand-made level each, level1 to       per_level/\n"
-    "                      ...level6  level6; add --level N --guide oracle     felix_level01-06.txt\n"
+    "                      ...level6  level6; add --level N --guide oracle      felix_level01-06.txt\n"
     "                      frc        FRC 2026 game champion (frc_sim)          frc_champion.txt\n"
     "                    Any other brain: its file name without .txt (list them: dir models),\n"
     "                    or a full path to the file.\n"
