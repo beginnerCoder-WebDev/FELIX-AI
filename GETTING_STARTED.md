@@ -109,12 +109,12 @@ Windows). Tell them where Godot is with `GODOT=/path/to/godot` (PowerShell: `$en
 ```bash
 cd felix
 # maze navigation (PPO), starting from the shipped model
-./with_sims.sh --servers 8 --mode ppo --init models/felix.txt --model models/my_maze.txt --minutes 30
+./with_sims.sh --servers 8 --mode ppo --init best --model models/my_maze.txt --minutes 30
 ./with_sims.sh --mode test --model models/my_maze.txt                    # test it on fresh mazes
 
 # FRC game play (self-play evolution), starting from the shipped champion
 ./with_sims.sh --sim frc --port 9201 --servers 8 --mode frc --minutes 600 \
-  --init models/frc_champion.txt --model models/frc_mine.txt --checkpoints ../checkpoints/frc --log logs/frc.csv --eval-every 10
+  --init frc --model models/frc_mine.txt --checkpoints ../checkpoints/frc --log logs/frc.csv --eval-every 10
 godot --path ../frc_sim -- --model latest                                # watch the newest frc_*.txt play
 ```
 

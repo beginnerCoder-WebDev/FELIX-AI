@@ -397,7 +397,8 @@ int runFrc(const Options& o) {
 }
 
 int run(Options o) {
-  // Brain names: "--model felix_general" = "--model models/felix_general.txt" (see resolveModelFor*).
+  // Brain names: "--model maze" = "--model felix_general" = "--model models/felix_general.txt"
+  // (short names and file names, see resolveModelFor*).
   const bool saves = o.mode == "train" || o.mode == "ppo" || o.mode == "frc";
   const bool loads = o.mode == "play" || o.mode == "exam" || o.mode == "test" || o.mode == "fingerprint" ||
                      (o.mode == "sweep" && !o.model.empty());
@@ -504,7 +505,7 @@ int run(Options o) {
   }
   // play
   if (!std::ifstream(o.model))
-    throw std::runtime_error("no model file " + o.model + " yet: train one with --mode train, or pass --model PATH");
+    throw std::runtime_error("no model file " + o.model + " yet: train one with --mode train, or pass --model NAME (see felix_agent --help)");
   Mlp net = loadModelFor(o.model, env);
   MlpAgent agent(net);
   return runEpisodes(o, env, agent, &net);

@@ -72,7 +72,8 @@ bool isHelpFlag(const std::string& a);
 // Returns false for an unknown topic (the overview is printed then).
 bool printUsage(const std::string& topic = "");
 
-// Brain names: "--model felix_general" works as well as "--model models/felix_general.txt".
+// Brain names: "--model maze" (a short name), "--model felix_general" (the file name) and
+// "--model models/felix_general.txt" (the path) all load the same brain.
 // setProgramPath remembers where felix_agent is, so its models folder is found from any folder.
 void setProgramPath(const char* argv0);
 // A brain to load: tries the name as given, then with ".txt", then in models/ and models/per_level/

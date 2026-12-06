@@ -1,7 +1,7 @@
 # Windows version of compare_models.sh: runs THE independent test (round 0) and fresh repeat sets
 # (rounds 1..R) on a model and prints one line per round plus the average. Results are also saved in
 # logs\eval\<name>_r<K>.out.
-#   powershell -ExecutionPolicy Bypass -File ~\robot-ai\felix\compare_models.ps1 models/felix.txt 2 --guide auto --gps-plain off --gps-moving off --goal touch --time-limit long
+#   powershell -ExecutionPolicy Bypass -File ~\robot-ai\felix\compare_models.ps1 best 2 --guide auto --gps-plain off --gps-moving off --goal touch --time-limit long
 # Optional first options (before the model): -Servers N (default 8). Needs the simulator ports free.
 param([int]$Servers = 8, [Parameter(Mandatory = $true)][string]$Model, [int]$Rounds = 2,
       [Parameter(ValueFromRemainingArguments = $true)][string[]]$Rest = @())

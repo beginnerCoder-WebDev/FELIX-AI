@@ -7,7 +7,7 @@ that drives the robot in it over TCP. The AI program also builds and runs on a *
 
 **The goal: one model that can drive any maze.**
 - **Endless mazes:** the simulator generates as many random mazes as you want, at 5 difficulties.
-- **One model:** F.E.L.I.X. learns a single model, `felix/models/felix_general.txt`, on brand-new mazes every
+- **One model:** F.E.L.I.X. learns a single model, `felix/models/felix_general.txt` (short name `maze`), on brand-new mazes every
   training round, so it cannot memorize them.
 - **Honest test:** it is judged on mazes it has never seen, plus six hand-made levels it never trains on.
 
@@ -32,7 +32,7 @@ that drives the robot in it over TCP. The AI program also builds and runs on a *
     tests/                  ctest tests (no Godot needed)
     tools/mock_server.cpp   fake 1D world for testing without Godot
     train_general.sh        starts 8 hidden simulators and trains the general model
-    models/felix_general.txt   THE model: drives any maze
+    models/felix_general.txt   THE model: drives any maze (short name: maze)
     models/per_level/       older one-model-per-level models (Part 2), kept for comparison only
 ```
 
@@ -126,12 +126,13 @@ Start the simulator in AI mode first (section 1). Then, from `felix`:
 ./build/felix_agent --mode scripted --difficulty 4              # the hand-written driver (a baseline)
 ./build/felix_agent --mode random                               # random actions (crashes)
 ./build/felix_agent --mode exam                                 # the exam: never-seen mazes + hand-made levels
-./build/felix_agent --mode sweep --model models/felix_general.txt   # every hand-made level, table + logs/sweep.csv
+./build/felix_agent --mode sweep --model maze                   # every hand-made level, table + logs/sweep.csv
 ./build/felix_agent --mode play --episodes 20 --bench           # also prints timing
 ./build/felix_agent --mode fingerprint                          # no simulator needed, see section 6
 ```
 - **Another machine:** add `--host <PC-IP> --port 9090` when the simulator runs on another computer.
-- **Default model:** `models/felix_general.txt`. Use `--model PATH` for another one.
+- **Default brain:** `best` (`models/felix.txt`) for play, exam and test. Use `--model NAME` for another one:
+  `best`, `maze`, `moving`, `level1` … `level6`, `frc`, or any file name in `models/` without `.txt`.
 - **Help:** `./build/felix_agent --help` lists every option.
 
 ### Training
@@ -159,7 +160,7 @@ Options (all optional):
 
 | Option | Meaning |
 |---|---|
-| `--model PATH` | where to save (default `models/felix_general.txt`, which is **overwritten**) |
+| `--model NAME` | where to save, e.g. `my_maze` → `models/my_maze.txt` (default `models/felix_general.txt`, which is **overwritten**; short names like `maze` can't be used here) |
 | `--minutes M` | stop after M minutes |
 | `--seed S` | another random start |
 | `--hidden 32,32` | a bigger network |
@@ -199,7 +200,7 @@ The model in `felix/models/felix_general.txt` was made on this Mac in three stag
    On 1 000 brand-new mazes it then reached the goal in 953 (95.3 %).
 2. **Fine-tuning** with less noise (16 or 32 mazes per generation, smaller changes, a bigger exam):
    ```bash
-   ./train_general.sh --init models/felix_general.txt --difficulty 5 --target 0.99 --exam-mazes 100 --mazes-per-gen 32 --sigma 0.03
+   ./train_general.sh --init maze --difficulty 5 --target 0.99 --exam-mazes 100 --mazes-per-gen 32 --sigma 0.03
    ```
    Two short rounds raised the result to about 99 % on new mazes.
 3. **A careful-driving round:** the same command plus `--speed-bonus 0.1`, so arriving matters more than
@@ -316,7 +317,7 @@ systems, or a breakpoint in the Godot editor.
 **The robot in human mode does not move**: click on the game window to give it keyboard focus, and press F1.
 If the level dropdown list is open, close it first (Esc or click elsewhere).
 
-**`no model file models/felix_general.txt yet`**: train one (`./train_general.sh`), or pass `--model PATH`.
+**`no model file models/felix_general.txt yet`**: train one (`./train_general.sh`), or pass `--model NAME`.
 
 **`has no maze generator`**: the simulator is an older version. Start the one in `felix_sim`.
 
@@ -337,8 +338,8 @@ larger than 40 × 24, a passage only 1 cell wide, or no route the robot fits thr
 ## 6. Checking that a model behaves identically on two machines
 
 ```bash
-./build/felix_agent --mode fingerprint                     # models/felix_general.txt
-./build/felix_agent --mode fingerprint --model models/per_level/felix_level01.txt   # always 57bbfcdc
+./build/felix_agent --mode fingerprint                     # maze (models/felix_general.txt)
+./build/felix_agent --mode fingerprint --model level1   # always 57bbfcdc
 ```
 This prints the network's outputs for 8 fixed inputs and a hash of their exact bits (the last line). Run it on the PC and on the Pi. The same hash means the same actions for the same observations.
 How this is guaranteed:

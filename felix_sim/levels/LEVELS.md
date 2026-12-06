@@ -1,7 +1,7 @@
 # F.E.L.I.X. levels
 
 > **Since the maze generator was added:** these six hand-made levels are no longer trained on. They are part of
-> the *exam* for the general model (`felix/models/felix_general.txt`), which solves all six (300/300 drives)
+> the *exam* for the general model (`felix/models/felix_general.txt`, short name `maze`), which solves all six (300/300 drives)
 > without ever having seen them. Day-to-day, the simulator generates random mazes; see README section 7. The
 > per-level models below are kept in `felix/models/per_level/` for comparison only.
 
@@ -81,7 +81,7 @@ typed in by hand:
 
 ### Sweep: scripted agent and the level 1 model, 20 episodes per level (seeds 1–20)
 
-`felix_agent --mode sweep` and `felix_agent --mode sweep --model models/felix_level01.txt`:
+`felix_agent --mode sweep` and `felix_agent --mode sweep --model level1`:
 
 | Level | Scripted success | Scripted mean steps | Level 1 model success | Wall hits | Mean return | Mean steps |
 |---|---|---|---|---|---|---|
@@ -142,16 +142,16 @@ the same as seed 2. When the runs were stopped, seeds 3–5 on level 4 and seeds
 Level 4 stuck at about fitness 38, the same plateau as the first try; level 6 at about 10–41.
 
 The models in `felix/models/per_level/` (`felix_level04.txt` and `felix_level06.txt` are the seed-2 models) were then
-checked on 200 seeds never used in training (`--mode play --level N --episodes 200 --seed 20000`):
+checked on 200 seeds never used in training (`--mode play --model levelN --level N --episodes 200 --seed 20000`):
 
-| Level | Model | Success | Wall hits | Timeouts | Mean steps |
+| Level | Model (short name, file) | Success | Wall hits | Timeouts | Mean steps |
 |---|---|---|---|---|---|
-| 1 | felix_level01.txt | 100 % (200/200) | 0 | 0 | 469 |
-| 2 | felix_level02.txt | 100 % (200/200) | 0 | 0 | 486 |
-| 3 | felix_level03.txt | 100 % (200/200) | 0 | 0 | 587 |
-| 4 | felix_level04.txt | 100 % (200/200) | 0 | 0 | 514 |
-| 5 | felix_level05.txt | 100 % (200/200) | 0 | 0 | 511 |
-| 6 | felix_level06.txt | 100 % (200/200) | 0 | 0 | 497 |
+| 1 | `level1` (felix_level01.txt) | 100 % (200/200) | 0 | 0 | 469 |
+| 2 | `level2` (felix_level02.txt) | 100 % (200/200) | 0 | 0 | 486 |
+| 3 | `level3` (felix_level03.txt) | 100 % (200/200) | 0 | 0 | 587 |
+| 4 | `level4` (felix_level04.txt) | 100 % (200/200) | 0 | 0 | 514 |
+| 5 | `level5` (felix_level05.txt) | 100 % (200/200) | 0 | 0 | 511 |
+| 6 | `level6` (felix_level06.txt) | 100 % (200/200) | 0 | 0 | 497 |
 
 **Main lesson:** with this learner, the training seed matters as much as the level. When a run sits on a
 plateau for 50+ generations, try another seed rather than waiting.

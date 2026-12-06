@@ -177,8 +177,8 @@ godot --path felix_sim -- --ai --realtime
 # 2. the Explorer
 tools/explorer/start.sh
 # 3. the AI, pointed at the relay instead of the simulator
-cd felix && ./build/felix_agent --mode play --port 9300 --model models/felix_general.txt --difficulty 3 --episodes 50
-#    moving walls: ./build/felix_agent --mode play --port 9300 --model models/felix_moving.txt --moving --difficulty 2 --episodes 50
+cd felix && ./build/felix_agent --mode play --port 9300 --model maze --difficulty 3 --episodes 50
+#    moving walls: ./build/felix_agent --mode play --port 9300 --model moving --moving --difficulty 2 --episodes 50
 ```
 
 - **Without the relay:** the drive works exactly the same with `--port 9090`, with the Explorer simply not
