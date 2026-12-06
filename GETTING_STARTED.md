@@ -18,11 +18,27 @@ git clone https://github.com/Aeligal/FELIX-AI.git
 cd FELIX-AI
 ```
 
-In every command, `godot` means your Godot program. Make it a short name once:
+In every command, `godot` means your Godot program and `felix` is the AI. For you to use it as an alias: 
 
-- **macOS:** `alias godot=/Applications/Godot.app/Contents/MacOS/Godot`
-- **Linux:** put the downloaded `Godot_v4.7...` file on your `PATH` as `godot`
-- **Windows (PowerShell):** `Set-Alias godot C:\path\to\Godot_v4.7-stable_win64_console.exe`
+- **Windows (PowerShell)**: Download the following script: [https://github.com/beginnerCoder-WebDev/xrp-ai-workshop/blob/main/setup-shortcuts.ps1] and run `powershell -ExecutionPolicy Bypass -File .\setup-shortcuts.ps1`
+
+
+- **macOs (zsh)**: Run the following code:
+
+`echo 'alias godot="/Applications/Godot.app/Contents/MacOS/Godot"' >> ~/.zshrc
+echo 'alias felix="$HOME/FELIX-AI/felix/build/felix_agent"' >> ~/.zshrc
+source ~/.zshrc`
+ 
+  _If the code doesn't run_ ensure that Godot.app is in the Applications folder and you clicked on it double-twice before running the code
+
+- **Linux**: Run the following code:
+
+`chmod +x "$HOME/Downloads/Godot_v4.7.2-stable_linux.x86_64"
+echo 'alias godot="$HOME/Downloads/Godot_v4.7.2-stable_linux.x86_64"' >> ~/.bashrc
+echo 'alias felix="$HOME/FELIX-AI/felix/build/felix_agent"' >> ~/.bashrc
+source ~/.bashrc`
+
+  _If the code doesn't run_ verify whether the Godot app unzipped and the path is correct
 
 Run all commands from the `FELIX-AI` folder unless a step says `cd felix`.
 
@@ -64,13 +80,19 @@ Windows (MinGW): `cmake -S . -B build_win -G "MinGW Makefiles"` then `cmake --bu
 
 ## 5. Watch the C++ AI drive the maze simulator
 
-Two terminals:
+You'd need to use two terminals. Paste into the Terminal 1: 
 
 ```bash
-godot --path felix_sim -- --ai --realtime                              # terminal 1: the simulator waits for the AI
-cd felix && ./build/felix_agent --mode play --episodes 5                # terminal 2: F.E.L.I.X. drives
+godot --path felix_sim -- --ai --realtime                              # the simulator waits for the AI
+```
+
+Paste this into the Terminal 2: 
+
+```bash
+cd felix && ./build/felix_agent --mode play --episodes 5                #   F.E.L.I.X. drives
 cd felix && ./build/felix_agent --mode play --moving --difficulty 3     #   moving walls
 ```
+While in `FELIX-AI/felix` you can enter `-h` or `--help` to see more information
 
 ## 6. Train your own models
 
