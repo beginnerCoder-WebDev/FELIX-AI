@@ -17,7 +17,10 @@ const char* kOverview =
     "  2. Then run felix_agent with a mode and options:\n"
     "       felix_agent --mode MODE [options]\n"
     "\n"
-    "MODES (--mode)\n"
+    "  --mode is the ONLY required option. Every other option is optional: leave it out and the\n"
+    "  default shown in parentheses is used. [options] means \"any of the optional options below\".\n"
+    "\n"
+    "MODES (--mode, required)\n"
     "  play          a trained brain (--model) drives; you watch\n"
     "  scripted      the hand-written driver drives (to compare with a brain)\n"
     "  random        random moves (shows how far pure luck gets)\n"
@@ -32,7 +35,7 @@ const char* kOverview =
     "  fingerprint   prints a brain's answers to fixed inputs; run it on two computers to check\n"
     "                they compute exactly the same (no simulator needed)\n"
     "\n"
-    "CHOOSE THE MAZE  (with none of these: the maze the simulator window shows)\n"
+    "CHOOSE THE MAZE  (optional; with none of these: the maze the simulator window shows)\n"
     "  --difficulty D    random mazes: 1 Easy, 2 Medium, 3 Narrow, 4 Hard, 5 Expert\n"
     "                    (a new maze every drive; with --moving: 1 to 3)\n"
     "  --maze-seed M     with --difficulty: always the same maze, number M\n"
@@ -40,13 +43,14 @@ const char* kOverview =
     "  --moving          mazes with moving walls\n"
     "  --moving-level N  a hand-made level with moving walls, 1 to 4\n"
     "\n"
-    "CHOOSE THE BRAIN\n"
+    "CHOOSE THE BRAIN  (optional)\n"
     "  --model PATH      the brain file, for example models/felix_general.txt\n"
-    "                    (default for play, exam and test: models/felix.txt)\n"
+    "                    (default for play, exam and test: models/felix.txt; for sweep: the\n"
+    "                    hand-written driver)\n"
     "  --actions N       2 = forward + turn, 3 = also slide sideways; must match the brain\n"
     "                    (default: as many as the brain file has)\n"
     "\n"
-    "RULES OF THE DRIVE\n"
+    "RULES OF THE DRIVE  (optional)\n"
     "  --episodes N      how many drives (default 20; in sweep: per level)\n"
     "  --seed S          number of the first drive (default 1); the same seed gives the same mazes\n"
     "  --guide G         oracle = a GPS-style route guide from the full maze\n"
@@ -58,7 +62,7 @@ const char* kOverview =
     "  --time-limit T    fixed = 30 s, route = scaled to the maze (the simulator's default),\n"
     "                    long = 5 minutes\n"
     "\n"
-    "CONNECTION\n"
+    "CONNECTION  (optional)\n"
     "  --host H          the computer running the simulator (default 127.0.0.1 = this computer)\n"
     "  --port P          the port the simulator listens on (default 9090)\n"
     "  --servers N       exam, train, ppo, frc: use N simulators on ports P, P+1, ... (much faster)\n"
@@ -77,7 +81,7 @@ const char* kOverview =
     "  felix_agent --help all        everything on one page\n";
 
 const char* kTrain =
-    "TRAINING BY EVOLUTION  (--mode train)\n"
+    "TRAINING BY EVOLUTION  (--mode train; every option below is optional)\n"
     "  Trains ONE brain on endless new random mazes, from easy to hard. Every so often it takes an\n"
     "  exam on mazes it has never seen and saves the brain whenever the exam score improves.\n"
     "  Tip: start several hidden simulators at once with with_sims.sh / with_sims.ps1.\n"
@@ -122,7 +126,7 @@ const char* kTrain =
     "    .\\with_sims.ps1 --servers 8 --mode train --model models/my_brain.txt --minutes 60\n";
 
 const char* kPpo =
-    "TRAINING WITH PPO  (--mode ppo)\n"
+    "TRAINING WITH PPO  (--mode ppo; every option below is optional)\n"
     "  Learns from every single step, like a coach reviewing game tape, instead of only from\n"
     "  final scores.\n"
     "\n"
@@ -146,7 +150,7 @@ const char* kPpo =
     "  --retry N           drive the same maze again until the goal is reached, at most N tries\n";
 
 const char* kFrc =
-    "TRAINING FOR THE FRC 2026 GAME  (--mode frc, with frc_sim)\n"
+    "TRAINING FOR THE FRC 2026 GAME  (--mode frc, with frc_sim; every option below is optional)\n"
     "  Self-play: all 6 robots in every match are copies of the current champion with small changes;\n"
     "  the best ones become the next champion. Uses simulators on ports --port .. --port+N-1.\n"
     "\n"
@@ -167,7 +171,7 @@ const char* kFrc =
     "  --report S          print a training summary every S seconds (default: off)\n";
 
 const char* kAdvanced =
-    "ADVANCED OPTIONS\n"
+    "ADVANCED OPTIONS  (all optional)\n"
     "  --obs V             which sensor set the robot gets (default: what the brain needs):\n"
     "                        1 =  11 values: 7 distance rays, route direction, distance left, speed\n"
     "                        2 =  18: + how fast each ray's distance changes\n"
