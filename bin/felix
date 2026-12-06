@@ -1,0 +1,11 @@
+#!/bin/sh
+# Short command for the AI program: "felix --help" runs felix/build/felix_agent --help.
+# Run ./setup-shortcuts.sh (in the FELIX-AI folder) once, and "felix" works in every new terminal.
+here=$(cd "$(dirname "$0")" && pwd)
+exe="$here/../felix/build/felix_agent"
+if [ ! -x "$exe" ]; then
+  echo "felix_agent is not built yet. Build it once, in the felix folder:" >&2
+  echo "  cmake -S . -B build && cmake --build build -j" >&2
+  exit 1
+fi
+exec "$exe" "$@"

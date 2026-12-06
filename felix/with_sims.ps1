@@ -1,8 +1,8 @@
 # Windows version of with_sims.sh: runs felix_agent with N headless simulators started for it
 # (any mode: test, ppo, train, exam). The simulators are stopped when felix_agent ends (also on Ctrl+C).
 # Examples (PowerShell, from anywhere):
-#   ~\robot-ai\felix\with_sims.ps1 --mode test --model models/felix_moving.txt
-#   ~\robot-ai\felix\with_sims.ps1 --servers 12 --mode ppo --init models/felix_moving.txt --test-mazes 40 --minutes 60
+#   ~\robot-ai\felix\with_sims.ps1 --mode test --model moving
+#   ~\robot-ai\felix\with_sims.ps1 --servers 12 --mode ppo --init moving --test-mazes 40 --minutes 60
 #   ~\robot-ai\felix\with_sims.ps1 --watch --mode ppo ...   (--watch: one simulator in a window)
 #   ~\robot-ai\felix\with_sims.ps1 --sim frc --port 9201 --servers 14 --mode frc ...   (the FRC field, frc_sim)
 # Godot: $env:GODOT, else ~\tools\godot\Godot_v4.7.2-stable_win64_console.exe

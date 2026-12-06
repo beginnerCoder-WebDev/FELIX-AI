@@ -83,7 +83,21 @@ cmake --build build -j
 ctest --test-dir build --output-on-failure     # all tests should pass
 ```
 
-Windows (MinGW): `cmake -S . -B build_win -G "MinGW Makefiles"` then `cmake --build build_win -j`.
+Windows (MinGW): `cmake -S . -B build -G "MinGW Makefiles"` then `cmake --build build -j`.
+
+### The short command `felix` (do this once per computer)
+
+Instead of typing `./build/felix_agent` (Windows: `.\build\felix_agent.exe`) every time, run the setup
+script once from the `FELIX-AI` folder:
+
+```bash
+./setup-shortcuts.sh                                                  # macOS / Linux
+powershell -ExecutionPolicy Bypass -File .\setup-shortcuts.ps1        # Windows (also makes `godot` if it finds it)
+```
+
+Then open a **new** terminal, and `felix` works in any folder: `felix --help`,
+`felix --mode play --model maze --guide oracle`. It runs whatever is in `felix/build`, so rebuilding or
+switching branches needs no new setup.
 
 ## 5. Watch the C++ AI drive the maze simulator
 
@@ -99,7 +113,8 @@ Paste this into the Terminal 2:
 cd felix && ./build/felix_agent --mode play --episodes 5                #   F.E.L.I.X. drives
 cd felix && ./build/felix_agent --mode play --moving --difficulty 3     #   moving walls
 ```
-While in `FELIX-AI/felix` you can enter `-h` or `--help` to see more information
+For every option, run `./build/felix_agent --help` (or `felix --help` after the setup above). `-h` alone
+is not a command: it always goes after the program name.
 
 ## 6. Train your own models
 
@@ -109,12 +124,12 @@ Windows). Tell them where Godot is with `GODOT=/path/to/godot` (PowerShell: `$en
 ```bash
 cd felix
 # maze navigation (PPO), starting from the shipped model
-./with_sims.sh --servers 8 --mode ppo --init models/felix.txt --model models/my_maze.txt --minutes 30
+./with_sims.sh --servers 8 --mode ppo --init best --model models/my_maze.txt --minutes 30
 ./with_sims.sh --mode test --model models/my_maze.txt                    # test it on fresh mazes
 
 # FRC game play (self-play evolution), starting from the shipped champion
 ./with_sims.sh --sim frc --port 9201 --servers 8 --mode frc --minutes 600 \
-  --init models/frc_champion.txt --model models/frc_mine.txt --checkpoints ../checkpoints/frc --log logs/frc.csv --eval-every 10
+  --init frc --model models/frc_mine.txt --checkpoints ../checkpoints/frc --log logs/frc.csv --eval-every 10
 godot --path ../frc_sim -- --model latest                                # watch the newest frc_*.txt play
 ```
 

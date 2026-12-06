@@ -1,13 +1,16 @@
 // felix_imitate: trains a model to copy recorded teacher actions.
-//   felix_imitate --data a.txt [--data b.txt ...] --init models/felix_moving.txt --out models/felix_moving.txt
+//   felix_imitate --data a.txt [--data b.txt ...] --init moving --out models/felix_moving.txt
 //                 [--epochs 30] [--lr 0.001] [--obs 18]
 //   or, for a new network instead of --init:  --hidden 64,64 [--seed 1]
+// --init takes a brain name like felix_agent does (moving, maze, felix_general, or a path).
 // The data files come from felix_sim/tests/imitation_data.gd.
 #include <cstdio>
 #include <cstdlib>
+#include <exception>
 #include <string>
 #include <vector>
 
+#include "cli.h"
 #include "imitation.h"
 
 int main(int argc, char** argv) {
@@ -38,6 +41,15 @@ int main(int argc, char** argv) {
     else {
       std::fprintf(stderr, "unknown option %s\n", a.c_str());
       return 2;
+    }
+  }
+  rl::setProgramPath(argv[0]);
+  if (!init.empty()) {
+    try {
+      init = rl::resolveModelForReading(init);  // "moving" -> models/felix_moving.txt
+    } catch (const std::exception& e) {
+      std::fprintf(stderr, "error: %s\n", e.what());
+      return 1;
     }
   }
   if (files.empty() || (init.empty() == hidden.empty()) || out.empty()) {

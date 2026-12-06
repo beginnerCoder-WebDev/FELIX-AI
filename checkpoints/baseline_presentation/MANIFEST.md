@@ -12,6 +12,8 @@ cleanup or rollback ever writes to it or deletes it. Restore it with
 | `source_baseline-presentation.tar.gz` | Exact source of the simulator and the AI at git tag `baseline-presentation` (commit 1048aa7) |
 | `SHA256SUMS` | Checksums; `rollback_baseline.sh --check` verifies them |
 
+The same two brains are in `felix/models`, where felix_agent loads them by short name: `--model moving` and `--model maze`.
+
 ## felix_moving.txt (the baseline)
 - **Network:** felix-mlp v1, layers 18 -> 16 -> 16 -> 2, tanh on every layer, 610 parameters.
 - **Inputs (observation version 2, 18 values)**, matching `felix_sim/scripts/sim_core.gd` `build_observation`:

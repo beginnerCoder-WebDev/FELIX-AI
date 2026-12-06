@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Runs felix_agent with N headless simulators started for it (any mode: test, ppo, train, exam).
 # Examples (from anywhere):
-#   ~/robot-ai/felix/with_sims.sh --mode test --model models/felix_moving.txt
-#   ~/robot-ai/felix/with_sims.sh --mode ppo --init models/felix_moving.txt --test-mazes 40 --minutes 60
+#   ~/robot-ai/felix/with_sims.sh --mode test --model moving
+#   ~/robot-ai/felix/with_sims.sh --mode ppo --init moving --test-mazes 40 --minutes 60
 #   ~/robot-ai/felix/with_sims.sh --servers 4 --watch --mode ppo ...   (--watch: one simulator in a window)
 #   ~/robot-ai/felix/with_sims.sh --sim frc --port 9201 --servers 8 --mode frc ...   (the FRC field, frc_sim)
 # The simulators are stopped when felix_agent ends (also on Ctrl+C).

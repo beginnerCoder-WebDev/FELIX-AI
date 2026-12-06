@@ -221,7 +221,7 @@ std::string helloExtra(const Options& o) {
   if (!o.gpsPlain.empty()) f += std::string(",\"gps_plain\":") + (o.gpsPlain == "on" ? "true" : "false");
   if (!o.gpsMoving.empty()) f += std::string(",\"gps_moving\":") + (o.gpsMoving == "on" ? "true" : "false");
   if (o.goal == "center" || o.goal == "touch") f += ",\"goal\":\"" + o.goal + "\"";
-  if (o.actions == 3) f += ",\"action_size\":3";
+  if (o.actions == 2 || o.actions == 3) f += ",\"action_size\":" + std::to_string(o.actions);
   if (!o.planner.empty()) f += ",\"planner\":\"" + o.planner + "\"";
   return f;
 }
@@ -397,11 +397,20 @@ int runFrc(const Options& o) {
 }
 
 int run(Options o) {
+  // Brain names: "--model maze" = "--model felix_general" = "--model models/felix_general.txt"
+  // (short names and file names, see resolveModelFor*).
+  const bool saves = o.mode == "train" || o.mode == "ppo" || o.mode == "frc";
+  const bool loads = o.mode == "play" || o.mode == "exam" || o.mode == "test" || o.mode == "fingerprint" ||
+                     (o.mode == "sweep" && !o.model.empty());
+  if (saves) o.model = resolveModelForWriting(o.model);
+  else if (loads) o.model = resolveModelForReading(o.model);
+  if (!o.init.empty()) o.init = resolveModelForReading(o.init);
+  if (!o.opponent.empty()) o.opponent = resolveModelForReading(o.opponent);
   if (o.mode == "frc") return runFrc(o);
   if (o.model.empty() && o.mode == "ppo") o.model = "models/felix_ppo.txt";
   // Driving / testing without --model: the current presentation model (one model for every maze).
   if (o.model.empty() && (o.mode == "play" || o.mode == "test" || o.mode == "exam"))
-    o.model = kCurrentModelPath;
+    o.model = resolveModelForReading(kCurrentModelPath);
   if (o.mode == "ppo" || o.mode == "train") {
     // Never let training overwrite the presentation models or their protected backup.
     std::string m = o.model;
@@ -416,7 +425,8 @@ int run(Options o) {
   if (o.actions == 0 && (o.mode == "play" || o.mode == "exam" || o.mode == "sweep" || o.mode == "test")) {
     Mlp probe;  // a model with 3 outputs strafes: ask the simulator for [forward, turn, strafe]
     std::string err;
-    if (Mlp::load(o.model, probe, err) && probe.outputSize() == 3) o.actions = 3;
+    if (Mlp::load(o.model, probe, err) && (probe.outputSize() == 2 || probe.outputSize() == 3))
+      o.actions = probe.outputSize();  // 2 too: the simulator may still have 3 from an earlier brain
   }
   if (o.obs == 0) {
     Mlp probe;
@@ -495,7 +505,7 @@ int run(Options o) {
   }
   // play
   if (!std::ifstream(o.model))
-    throw std::runtime_error("no model file " + o.model + " yet: train one with --mode train, or pass --model PATH");
+    throw std::runtime_error("no model file " + o.model + " yet: train one with --mode train, or pass --model NAME (see felix --help)");
   Mlp net = loadModelFor(o.model, env);
   MlpAgent agent(net);
   return runEpisodes(o, env, agent, &net);
@@ -507,14 +517,29 @@ int main(int argc, char** argv) {
   std::setvbuf(stdout, nullptr, _IOLBF, 0);  // line by line, also into log files (training progress shows live)
   std::signal(SIGINT, onCtrlC);
   Options o;
+  setProgramPath(argv[0]);
   try {
-    if (!parseArgs(argc, argv, o)) {
+    if (argc == 1) {  // no options at all: show the help
       printUsage();
+      return 0;
+    }
+    if (!parseArgs(argc, argv, o)) {
+      if (o.help) {
+        if (printUsage(o.helpTopic)) return 0;
+        std::fprintf(stderr, "\nerror: unknown help topic \"%s\" (try train, ppo, frc, advanced or all)\n",
+                     o.helpTopic.c_str());
+        return 2;
+      }
+      if (o.mode.empty())
+        std::fprintf(stderr, "error: choose what to do with --mode, for example --mode play\n");
+      else
+        std::fprintf(stderr, "error: unknown mode \"%s\"\n", o.mode.c_str());
+      std::fprintf(stderr, "Run \"felix --help\" to see all modes and options.\n");
       return 2;
     }
   } catch (const std::exception& e) {
-    std::fprintf(stderr, "error: %s\n\n", e.what());
-    printUsage();
+    std::fprintf(stderr, "error: %s\n", e.what());
+    std::fprintf(stderr, "Run \"felix --help\" to see all modes and options.\n");
     return 2;
   }
   try {

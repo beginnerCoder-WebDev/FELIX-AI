@@ -4,7 +4,7 @@
 1. starts a tiny fake simulator that speaks the FELIX line protocol (11 inputs);
 2. starts the explorer server on spare ports, with its relay pointed at the fake simulator, a temporary
    training-log folder (with malformed CSVs) and a temporary model folder (with broken / oversized models);
-3. runs the REAL felix_agent (--mode play, models/felix_general.txt) through the relay;
+3. runs the REAL felix_agent (--mode play, --model maze) through the relay;
 4. checks the drive, the recorded episodes, the forward pass (verification), the timeline, the system
    monitor, the read-only source endpoint, malformed telemetry, and byte-exact relay pass-through.
 
@@ -161,7 +161,7 @@ def main() -> int:
 
         # ---- a real drive through the relay
         t0 = time.time()
-        run = subprocess.run([str(AGENT), "--mode", "play", "--port", str(TAP), "--model", "models/felix_general.txt",
+        run = subprocess.run([str(AGENT), "--mode", "play", "--port", str(TAP), "--model", "maze",
                               "--episodes", str(EPISODES)], cwd=ROOT / "felix", capture_output=True, text=True, timeout=60)
         time.sleep(0.8)
         _, model = get("/api/model?name=felix_general.txt")
